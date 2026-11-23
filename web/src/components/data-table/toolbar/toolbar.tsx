@@ -76,6 +76,10 @@ export type DataTableToolbarProps<TData> = {
    */
   filters?: FilterDef[]
   /**
+   * Content rendered immediately after the filter chips.
+   */
+  afterFilters?: ReactNode
+  /**
    * Replaces the default search input entirely. Use when the primary
    * "search" is something custom — e.g. a date-time range picker.
    */
@@ -374,6 +378,7 @@ export function DataTableToolbar<TData>(props: DataTableToolbarProps<TData>) {
           {props.customSearch !== undefined ? props.customSearch : searchInput}
           {props.additionalSearch}
           {filterChips}
+          {props.afterFilters}
           {expanded && hasExpandable && props.expandable}
           {expandToggle}
         </div>
@@ -388,6 +393,7 @@ export function DataTableToolbar<TData>(props: DataTableToolbarProps<TData>) {
           {props.customSearch !== undefined ? props.customSearch : searchInput}
           {props.additionalSearch}
           {filterChips}
+          {props.afterFilters}
           <div className='ms-auto flex shrink-0 items-center gap-1.5 sm:gap-2'>
             {expandToggle}
           </div>
@@ -423,6 +429,7 @@ export function DataTableToolbar<TData>(props: DataTableToolbarProps<TData>) {
       {props.customSearch !== undefined ? props.customSearch : searchInput}
       {props.additionalSearch}
       {filterChips}
+      {props.afterFilters}
       {expanded && hasExpandable && props.expandable}
 
       <div className='ms-auto flex shrink-0 items-center gap-1.5 sm:gap-2'>
