@@ -272,6 +272,7 @@ export const channelFormSchema = z
     http2_connection_shards: z.number().int().optional(),
     tls_insecure_skip_verify: z.boolean().optional(),
     no_charge_empty_failure: z.boolean().optional(),
+    show_model_mapping: z.boolean().optional(),
     pass_through_body_enabled: z.boolean().optional(),
     responses_websocket_enabled: z.boolean().optional(),
     system_prompt: z.string().optional(),
@@ -480,6 +481,7 @@ export const CHANNEL_FORM_DEFAULT_VALUES: ChannelFormValues = {
   http2_connection_shards: 1,
   tls_insecure_skip_verify: false,
   no_charge_empty_failure: false,
+  show_model_mapping: false,
   pass_through_body_enabled: false,
   responses_websocket_enabled: false,
   system_prompt: '',
@@ -534,6 +536,7 @@ export function transformChannelToFormDefaults(
     http2_connection_shards: 1,
     tls_insecure_skip_verify: false,
     no_charge_empty_failure: false,
+    show_model_mapping: false,
     pass_through_body_enabled: false,
     responses_websocket_enabled: false,
     system_prompt: '',
@@ -562,6 +565,7 @@ export function transformChannelToFormDefaults(
         http2_connection_shards: protocol === HTTP_PROTOCOL_HTTP1 ? 1 : shards,
         tls_insecure_skip_verify: parsed.tls_insecure_skip_verify === true,
         no_charge_empty_failure: parsed.no_charge_empty_failure === true,
+        show_model_mapping: parsed.show_model_mapping === true,
         pass_through_body_enabled: parsed.pass_through_body_enabled || false,
         responses_websocket_enabled:
           parsed.responses_websocket_enabled === true,
@@ -751,6 +755,9 @@ export function buildSettingJSON(formData: ChannelFormValues): string {
   }
   if (formData.no_charge_empty_failure === true) {
     settingObj.no_charge_empty_failure = true
+  }
+  if (formData.show_model_mapping === true) {
+    settingObj.show_model_mapping = true
   }
 
   return JSON.stringify(settingObj)

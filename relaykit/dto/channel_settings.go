@@ -40,6 +40,8 @@ type ChannelSettings struct {
 	// a single event, for upstreams that do not bill such failures. Off keeps
 	// charging the estimate.
 	NoChargeEmptyFailure bool `json:"no_charge_empty_failure,omitempty"`
+	// ShowModelMapping exposes mapping details in the user dashboard.
+	ShowModelMapping bool `json:"show_model_mapping,omitempty"`
 	// RequestPlugins lists the request plugin instances the channel binds,
 	// by instance id, in run order.
 	RequestPlugins []string `json:"request_plugins,omitempty"`

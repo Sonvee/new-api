@@ -290,6 +290,7 @@ func (p TaskPrivateData) Value() (driver.Value, error) {
 
 // SyncTaskQueryParams 用于包含所有搜索条件的结构体，可以根据需求添加更多字段
 type SyncTaskQueryParams struct {
+	ViewerRole     int `json:"-" form:"-"`
 	Platform       constant.TaskPlatform
 	ChannelID      string
 	TaskID         string
@@ -378,11 +379,25 @@ func TaskGetAllUserTask(userId int, startIdx int, num int, queryParams SyncTaskQ
 	// 获取数据
 	// Task lists never render the persisted upstream snapshot; the dashboard
 	// loads media through the artifacts endpoint instead.
-	err = query.Omit("channel_id", "data").Order("id desc").Limit(num).Offset(startIdx).Find(&tasks).Error
+	err = query.Omit("data").Order("id desc").Limit(num).Offset(startIdx).Find(&tasks).Error
 	if err != nil {
 		return nil
 	}
 
+	admin := queryParams.ViewerRole >= common.RoleAdminUser
+	channelIDs := make([]int, 0, len(tasks))
+	for _, task := range tasks {
+		if !admin && task.Properties.UpstreamModelName != "" {
+			channelIDs = append(channelIDs, task.ChannelId)
+		}
+	}
+	visible := clientMappingChannels(channelIDs)
+	for _, task := range tasks {
+		if !admin && !visible[task.ChannelId] && task.Properties.UpstreamModelName != task.Properties.OriginModelName {
+			task.Properties.UpstreamModelName = ""
+		}
+		task.ChannelId = 0
+	}
 	return tasks
 }
 

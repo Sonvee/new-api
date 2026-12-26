@@ -113,9 +113,8 @@ func assignDisplayLogIds(logs []*Log, startIdx int) {
 }
 
 func formatUserLogs(logs []*Log, startIdx int) {
-	for i := range logs {
-		logs[i].ChannelName = ""
-		logs[i].formatForViewer(logOtherVisibilityUser)
+	for _, log := range logs {
+		log.formatForUser(true)
 	}
 	assignDisplayLogIds(logs, startIdx)
 }
@@ -485,6 +484,7 @@ func RecordTaskBillingLog(params RecordTaskBillingLogParams) {
 // LogFilter holds usage-log search criteria. Personal queries scope the logs
 // by user ID before applying these filters.
 type LogFilter struct {
+	ViewerRole        int `json:"-" form:"-"`
 	Type              int
 	StartTimestamp    int64
 	EndTimestamp      int64
@@ -618,7 +618,21 @@ func GetUserLogs(userId int, filter LogFilter, startIdx int, num int) (logs []*L
 		return nil, 0, common.NewMessage("Failed to query logs")
 	}
 
-	formatUserLogs(logs, startIdx)
+	if filter.ViewerRole >= common.RoleAdminUser {
+		formatUserLogs(logs, startIdx)
+		return logs, total, nil
+	}
+	channelIDs := types.NewSet[int]()
+	for _, log := range logs {
+		if strings.Contains(log.Other, "upstream_model") {
+			channelIDs.Add(log.ChannelId)
+		}
+	}
+	visible := clientMappingChannels(channelIDs.Items())
+	for _, log := range logs {
+		log.formatForUser(visible[log.ChannelId])
+	}
+	assignDisplayLogIds(logs, startIdx)
 	return logs, total, err
 }
 
@@ -658,12 +672,17 @@ func StreamUserLogs(ctx context.Context, userId int, filter LogFilter, fn func(*
 	if err != nil {
 		return err
 	}
+	// Load before opening the cursor, which may hold the only SQLite connection.
+	admin := filter.ViewerRole >= common.RoleAdminUser
+	var visible map[int]bool
+	if !admin {
+		visible = clientMappingChannels(nil)
+	}
 	count := 0
 	return streamLogs(tx, "logs.id desc", func(log *Log) error {
 		count++
 		log.Id = count
-		log.ChannelName = ""
-		log.formatForViewer(logOtherVisibilityUser)
+		log.formatForUser(admin || visible[log.ChannelId])
 		return fn(log)
 	})
 }

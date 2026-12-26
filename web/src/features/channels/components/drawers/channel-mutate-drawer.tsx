@@ -342,6 +342,7 @@ const SENSITIVE_FORM_FIELDS = [
   'http2_connection_shards',
   'tls_insecure_skip_verify',
   'no_charge_empty_failure',
+  'show_model_mapping',
   'pass_through_body_enabled',
   'responses_websocket_enabled',
   'system_prompt',
@@ -2666,6 +2667,31 @@ export function ChannelMutateDrawer({
                 </FormDescription>
               </div>
             </div>
+            <FormField
+              control={form.control}
+              name='show_model_mapping'
+              render={({ field: visibility }) => (
+                <FormItem className={sideDrawerSwitchItemClassName()}>
+                  <div className='flex flex-col gap-0.5'>
+                    <FormLabel>{t('Hide model mappings from clients')}</FormLabel>
+                    <FormDescription className='text-xs'>
+                      {t(
+                        'When enabled, user logs, exports, and task records show only the requested model name. Mappings still apply and remain visible to administrators.'
+                      )}
+                    </FormDescription>
+                  </div>
+                  <FormControl>
+                    <Switch
+                      checked={!visibility.value}
+                      onCheckedChange={(checked) =>
+                        visibility.onChange(!checked)
+                      }
+                      disabled={sensitiveLocked || isSubmitting}
+                    />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
             <FormControl>
               <ModelMappingEditor
                 value={field.value || ''}

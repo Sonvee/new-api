@@ -125,6 +125,7 @@ export interface ChannelSettings {
   http2_connection_shards?: number
   tls_insecure_skip_verify?: boolean
   no_charge_empty_failure?: boolean
+  show_model_mapping?: boolean
 }
 
 export interface ChannelOtherSettings {

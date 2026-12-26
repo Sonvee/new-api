@@ -31,6 +31,7 @@ const (
 	logOtherVisibilityUser logOtherVisibility = iota
 	logOtherVisibilityAdmin
 	logOtherVisibilityRoot
+	logOtherVisibilityUserHiddenMapping
 )
 
 // LogOther separates usage-log metadata by the audience allowed to see it.
@@ -243,7 +244,10 @@ func formatLogOtherJSON(value string, visibility logOtherVisibility) string {
 	}
 
 	changed := false
-	if visibility == logOtherVisibilityUser {
+	if visibility == logOtherVisibilityUser || visibility == logOtherVisibilityUserHiddenMapping {
+		if visibility == logOtherVisibilityUserHiddenMapping {
+			changed = hideLogModelMapping(values)
+		}
 		for _, key := range []string{logOtherAdminInfoKey, logOtherRootInfoKey, logOtherAuditInfoKey} {
 			if _, exists := values[key]; exists {
 				delete(values, key)
