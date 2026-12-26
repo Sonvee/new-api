@@ -6,7 +6,7 @@
 
 - `main` 是上游同步分支，只允许同步 `upstream/main`，不承载任何定制代码。
 - `custom` 是定制开发主分支，所有二次开发最终合并到 `custom`。
-- `feature/*` 是短期功能分支，应从 `custom` 创建，并在功能完成后合并回 `custom`。
+- `feature/*` 是短期功能分支，应从 `custom` 创建，并在功能完成后通过 Merge 合并回 `custom`。
 - 不得将 `custom` 或其定制提交合并回 `main`。
 
 ## 同步官方代码
@@ -27,16 +27,16 @@ git pull --ff-only origin main
 
 ### 将官方更新带入 `custom`
 
-个人维护或可以改写远程历史时，推荐使用 Rebase。同步前先确认工作区干净，并创建备份分支：
+无论是个人维护还是多人协作，都使用 Merge 将 `origin/main` 的更新合入 `custom`，不使用 Rebase 改写历史。同步前先确认工作区干净，并创建备份分支：
 
 ```bash
 git switch custom
 git status --short --branch
 git branch backup/custom-before-sync-YYYYMMDD
-git rebase origin/main
+git merge origin/main
 ```
 
-Rebase 会自动重放定制提交；只有官方代码与定制代码实际修改了同一处时，才需要手动解决冲突，不需要每次重新手工合并所有定制功能。
+Merge 会保留已有的提交历史；当两个分支的变更无法自动合并时，只需手动处理冲突。建议尽早同步官方更新，避免一次性积累大量冲突。
 
 发生冲突时：
 
@@ -46,39 +46,26 @@ git status
 
 # 编辑文件，保留官方更新并重新应用必要的定制逻辑
 git add <已解决的文件>
-git rebase --continue
+git merge --continue
 ```
 
 如果确认本次同步不应继续：
 
 ```bash
-git rebase --abort
+git merge --abort
 ```
 
-Rebase 完成后，检查冲突标记并运行受影响的测试或构建：
+Merge 完成后，检查冲突标记并运行受影响的测试或构建：
 
 ```bash
 git grep -n -E '^(<<<<<<<|=======|>>>>>>>)'
 ```
 
-由于 Rebase 会改写 `custom` 的提交历史，推送时必须使用：
+检查完成后正常推送，不得使用 `--force` 或 `--force-with-lease`：
 
 ```bash
-git push --force-with-lease origin custom
-```
-
-禁止使用裸 `git push --force`。
-
-如果 `custom` 由多人共同维护且不能改写远程历史，则改用 Merge：
-
-```bash
-git switch custom
-git fetch origin --prune
-git merge origin/main
 git push origin custom
 ```
-
-Merge 会保留原有提交历史，但可能产生一个合并提交。无论使用 Rebase 还是 Merge，都应尽早同步官方更新，避免一次性积累大量冲突。
 
 ## 二次开发原则
 
@@ -86,7 +73,7 @@ Merge 会保留原有提交历史，但可能产生一个合并提交。无论�
 - 必须修改上游文件时，只保留必要改动，不进行无关格式化、重命名、移动或大范围重构。
 - 每个提交只包含一个明确目的；不要把依赖升级、格式化和业务改动混在同一提交中。
 - 定制逻辑应集中在边界清晰的目录或模块中，避免散落到多个上游文件。
-- 对上游文件的修改应使用清晰的提交信息，便于 Rebase 时逐个识别和解决冲突。
+- 对上游文件的修改应使用清晰的提交信息，便于合并时追溯定制改动并解决冲突。
 - 定制功能应尽量通过配置或 Feature Flag 控制，避免改变上游默认行为。
 
 ## AI 编码与测试验证边界
@@ -101,7 +88,6 @@ Merge 会保留原有提交历史，但可能产生一个合并提交。无论�
 
 - 冲突时先理解上游变更目的，再重新应用定制逻辑；不得简单选择一侧覆盖另一侧。
 - 解决冲突后检查受影响功能、API、数据库迁移和前端构建。
-- Rebase 前应创建备份分支；推送改写后的 `custom` 历史时必须使用 `--force-with-lease`，不得使用裸 `--force`。
 - 不得通过 `merge=ours` 等方式静默忽略上游对同一文件的更新。
 
 ## 发布基线
