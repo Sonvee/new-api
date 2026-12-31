@@ -97,7 +97,7 @@ export function AffiliateRewardsReferralCard(
             </li>
             <li>
               {t(
-                'An invitee becomes a valid invite when their balance first reaches {{activationThreshold}}.',
+                'An invitee becomes a valid invite when their first single top-up exceeds {{activationThreshold}}.',
                 {
                   activationThreshold: formatQuota(
                     config.invitation_activation_threshold
@@ -107,7 +107,7 @@ export function AffiliateRewardsReferralCard(
             </li>
             <li>
               {t(
-                'After activation, the invitee receives {{inviteeReward}}, and you receive {{inviterReward}}.',
+                'After activation, the invitee receives {{inviteeReward}} as an invitation reward, and you receive {{inviterReward}} as an invitation reward plus a top-up commission rebate.',
                 {
                   inviteeReward: formatQuota(config.quota_for_invitee),
                   inviterReward: formatQuota(config.quota_for_inviter),
@@ -118,6 +118,11 @@ export function AffiliateRewardsReferralCard(
               {t(
                 "The invitee's activation top-up and all later paid top-ups earn you a {{commissionRate}} commission rebate.",
                 { commissionRate: `${config.commission_rate}%` }
+              )}
+            </li>
+            <li>
+              {t(
+                'If a new user keeps making very small individual top-ups and never reaches the activation threshold, you will not receive any commission or invitation rewards.'
               )}
             </li>
           </ol>
