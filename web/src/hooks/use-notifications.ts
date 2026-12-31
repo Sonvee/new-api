@@ -143,11 +143,10 @@ export function useNotifications() {
 
   const unreadAnnouncements = useMemo(
     () =>
-      announcements.filter((item) => {
-        const key = getAnnouncementKey(item)
-        return !isAnnouncementRead(key)
-      }),
-    [announcements, isAnnouncementRead]
+      announcements.filter(
+        (item) => !readAnnouncementKeys.includes(getAnnouncementKey(item))
+      ),
+    [announcements, readAnnouncementKeys]
   )
 
   const markAnnouncementsAsRead = () => {
