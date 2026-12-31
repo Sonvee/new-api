@@ -15,9 +15,6 @@ func HasDueWelfareActivity() bool {
 }
 
 func GetCurrentWelfareActivity(ctx context.Context, userId int) (*WelfareActivityCurrent, error) {
-	if _, err := ActivateDueWelfareActivity(ctx); err != nil {
-		return nil, err
-	}
 	var issues []WelfareActivityIssue
 	if err := DB.WithContext(ctx).Where("status IN ?", []string{WelfareActivityStatusActive, WelfareActivityStatusScheduled}).Order("issue_no desc").Find(&issues).Error; err != nil {
 		return nil, err
@@ -38,7 +35,11 @@ func GetCurrentWelfareActivity(ctx context.Context, userId int) (*WelfareActivit
 			result.Upcoming = summary
 		}
 	}
-	if result.Issue == nil {
+	// 到点只更新响应中的展示状态。实际切期仍由后台任务或领取事务完成。
+	if result.Upcoming != nil && result.Upcoming.StartAt <= result.ServerTime {
+		result.Issue, result.Upcoming = result.Upcoming, nil
+		result.Issue.Status = WelfareActivityStatusActive
+	} else if result.Issue == nil {
 		result.Issue, result.Upcoming = result.Upcoming, nil
 	}
 	if result.Issue != nil {

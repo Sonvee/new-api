@@ -24,10 +24,14 @@ func welfareActivityError(c *gin.Context, err error) {
 	code := "internal_error"
 	message := "Welfare activity request failed. Please try again."
 	switch {
+	case errors.Is(err, context.Canceled) && errors.Is(c.Request.Context().Err(), context.Canceled):
+		c.Status(499) // 客户端已断开，不记为服务端错误。
+		return
 	case errors.Is(err, model.ErrWelfareActivityInvalidConfig):
 		status, code, message = http.StatusBadRequest, "invalid_configuration", "Invalid welfare activity configuration"
-	case errors.Is(err, context.DeadlineExceeded):
+	case errors.Is(err, errWelfareClaimBusy) || errors.Is(err, context.DeadlineExceeded):
 		status, code, message = http.StatusServiceUnavailable, "busy", "Welfare activity is busy. Please try again."
+		c.Header("Retry-After", "2")
 	case errors.Is(err, model.ErrWelfareActivityNotFound) || errors.Is(err, gorm.ErrRecordNotFound):
 		status, code, message = http.StatusNotFound, "not_found", "Welfare activity not found"
 	case errors.Is(err, model.ErrWelfareActivityNotStarted):
@@ -98,7 +102,17 @@ func ClaimCurrentWelfareActivity(c *gin.Context) {
 		common.ApiErrorStatus(c, http.StatusBadRequest, common.NewMessage("Invalid request parameter format"))
 		return
 	}
-	claim, alreadyClaimed, err := model.ClaimCurrentWelfareActivity(c.Request.Context(), c.GetInt("id"), request.IssueNo)
+	ctx := c.Request.Context()
+	admission := welfareClaims()
+	key := welfareClaimRequest{userId: c.GetInt("id"), issueNo: request.IssueNo}
+	if err := admission.acquire(ctx, key); err != nil {
+		welfareActivityError(c, err)
+		return
+	}
+	defer admission.active.Release(1)
+	defer admission.forget(key)
+
+	claim, alreadyClaimed, err := model.ClaimCurrentWelfareActivity(ctx, key.userId, key.issueNo)
 	if err != nil {
 		welfareActivityError(c, err)
 		return

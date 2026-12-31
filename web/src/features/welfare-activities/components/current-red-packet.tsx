@@ -29,6 +29,10 @@ import {
 } from '@/components/ui/card'
 import { toIntlLocale } from '@/i18n/languages'
 import { formatNumber } from '@/lib/format'
+import {
+  getServerErrorSources,
+  getServerErrorStatus,
+} from '@/lib/server-error-message'
 
 import { useRedPacketClaim } from '../hooks/use-red-packet-claim'
 import { useWelfareCountdown } from '../hooks/use-welfare-countdown'
@@ -43,7 +47,7 @@ export function CurrentRedPacket(props: {
   const { t, i18n } = useTranslation()
   const locale =
     toIntlLocale(i18n.resolvedLanguage || i18n.language) ?? 'en-US'
-  const { mutation, claimIssue } = useRedPacketClaim()
+  const { mutation, claimIssue, coolingDown } = useRedPacketClaim()
   const { deadline, remainingSeconds } = useWelfareCountdown(props.current)
   const countdown = [
     Math.floor(remainingSeconds / 3600),
@@ -62,18 +66,30 @@ export function CurrentRedPacket(props: {
     (successfulClaim?.issue_no === issue?.issue_no
       ? successfulClaim
       : undefined)
+  const errorStatus = getServerErrorStatus(mutation.error)
+  const busy = errorStatus === 429 || errorStatus === 503
+  const canRetry = busy || errorStatus === undefined || errorStatus >= 500
+  const soldOut =
+    errorStatus === 409 &&
+    mutation.variables === issue?.issue_no &&
+    getServerErrorSources(mutation.error).some(
+      (source) => source.code === 'sold_out'
+    )
   const canClaim =
     !!issue?.issue_no &&
     issue.remaining_count > 0 &&
     issue.remaining_quota > 0 &&
     !claim &&
+    !soldOut &&
     !props.unavailable &&
     (issue.status === 'active' ||
       (issue.status === 'scheduled' && remainingSeconds === 0))
   let buttonLabel = t('Claim red packet')
   if (issue?.status === 'finished') buttonLabel = t('Ended')
   else if (claim) buttonLabel = t('Already claimed')
-  else if (issue && issue.remaining_count <= 0) buttonLabel = t('All claimed')
+  else if (soldOut || (issue && issue.remaining_count <= 0)) {
+    buttonLabel = t('All claimed')
+  }
   if (mutation.isPending) buttonLabel = t('Claiming...')
 
   return (
@@ -164,7 +180,7 @@ export function CurrentRedPacket(props: {
             </dl>
             <Button
               className='w-full sm:w-auto sm:self-start'
-              disabled={!canClaim || mutation.isPending}
+              disabled={!canClaim || mutation.isPending || coolingDown}
               onClick={() => {
                 if (issue.issue_no) claimIssue(issue.issue_no)
               }}
@@ -187,16 +203,18 @@ export function CurrentRedPacket(props: {
 
           </>
         )}
-        {mutation.isError && mutation.variables ? (
+        {mutation.isError && mutation.variables && canRetry ? (
           <div className='flex flex-wrap items-center gap-3'>
-            <p className='text-muted-foreground text-sm'>
-              {t(
-                'No confirmed result. Retry the same issue to recover a successful claim without claiming twice.'
-              )}
+            <p role='status' className='text-muted-foreground text-sm'>
+              {busy
+                ? t('Welfare activity is busy. Please try again.')
+                : t(
+                    'No confirmed result. Retry the same issue to recover a successful claim without claiming twice.'
+                  )}
             </p>
             <Button
               variant='outline'
-              disabled={mutation.isPending}
+              disabled={mutation.isPending || coolingDown}
               onClick={() => {
                 if (mutation.variables) claimIssue(mutation.variables)
               }}
